@@ -11,16 +11,40 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { TrendingUp, CheckCircle2, XCircle, Clock, Calendar } from "lucide-react";
+import { TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
+
+function formatDateYMD(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getWeekRangeByOffset(offsetWeeks = 0) {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday + offsetWeeks * 7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  return {
+    startDate: formatDateYMD(monday),
+    endDate: formatDateYMD(sunday),
+  };
+}
 
 export default function WeeklyProgress() {
+  const [weekOffset, setWeekOffset] = useState(0);
   const [weeklyData, setWeeklyData] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadWeekly() {
+      setLoading(true);
       try {
-        const res = await analyticsApi.getWeekly();
+        const range = getWeekRangeByOffset(weekOffset);
+        const res = await analyticsApi.getWeekly(range);
         setWeeklyData(res.data.data);
       } catch (err) {
         console.error("Failed to load weekly progress:", err);
@@ -29,7 +53,7 @@ export default function WeeklyProgress() {
       }
     }
     loadWeekly();
-  }, []);
+  }, [weekOffset]);
 
   if (loading) {
     return <div className="p-12 text-center text-xs text-slate-500">Calculating your weekly progress...</div>;
@@ -38,14 +62,47 @@ export default function WeeklyProgress() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-          <TrendingUp className="text-indigo-600" size={24} />
-          <span>My Weekly Progress</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Section 5.4 • Automated calculations from your daily goals for the current week ({weeklyData?.startDate} to {weeklyData?.endDate}).
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <TrendingUp className="text-indigo-600" size={24} />
+            <span>My Weekly Progress &amp; AI Report</span>
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Automated calculations &amp; AI insights from your daily goals ({weeklyData?.startDate} to {weeklyData?.endDate}).
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setWeekOffset((w) => w - 1)}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
+            <ChevronLeft size={14} />
+            <span>Previous Week</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setWeekOffset(0)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+              weekOffset === 0
+                ? "bg-indigo-600 text-white"
+                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            This Week
+          </button>
+          <button
+            type="button"
+            disabled={weekOffset >= 0}
+            onClick={() => setWeekOffset((w) => Math.min(0, w + 1))}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-40"
+          >
+            <span>Next</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
       </div>
 
       {/* Summary Metrics */}

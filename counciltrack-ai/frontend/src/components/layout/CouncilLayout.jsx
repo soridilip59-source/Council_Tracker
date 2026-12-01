@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import {
   LayoutDashboard,
   Target,
+  History,
   Sparkles,
   TrendingUp,
   CalendarDays,
@@ -30,6 +31,7 @@ export default function CouncilLayout() {
   const navItems = [
     { label: "Dashboard", path: "/council/dashboard", icon: LayoutDashboard },
     { label: "My Daily Goals", path: "/council/goals", icon: Target },
+    { label: "Goal History", path: "/council/history", icon: History },
     { label: "Weekly Goals", path: "/council/weekly-goals", icon: Calendar },
     { label: "Evening Reflection", path: "/council/reflection", icon: Sparkles },
     { label: "Weekly Progress", path: "/council/weekly-progress", icon: TrendingUp },

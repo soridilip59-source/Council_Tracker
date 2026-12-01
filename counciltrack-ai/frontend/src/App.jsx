@@ -23,6 +23,7 @@ import AdminFeedback from "./pages/admin/Feedback";
 // Council Member Portal Pages
 import CouncilDashboard from "./pages/council/Dashboard";
 import DailyGoals from "./pages/council/DailyGoals";
+import GoalHistory from "./pages/council/GoalHistory";
 import WeeklyGoals from "./pages/council/WeeklyGoals";
 import EveningReflection from "./pages/council/EveningReflection";
 import WeeklyProgress from "./pages/council/WeeklyProgress";
@@ -64,6 +65,7 @@ export default function App() {
               <Route index element={<Navigate to="/council/dashboard" replace />} />
               <Route path="dashboard" element={<CouncilDashboard />} />
               <Route path="goals" element={<DailyGoals />} />
+              <Route path="history" element={<GoalHistory />} />
               <Route path="weekly-goals" element={<WeeklyGoals />} />
               <Route path="reflection" element={<EveningReflection />} />
               <Route path="weekly-progress" element={<WeeklyProgress />} />
