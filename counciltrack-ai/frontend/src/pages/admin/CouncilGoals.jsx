@@ -13,6 +13,8 @@ import {
   History,
   X,
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 export default function CouncilGoals() {
@@ -34,6 +36,18 @@ export default function CouncilGoals() {
 
   // Goal History Modal
   const [viewingGoal, setViewingGoal] = useState(null);
+
+  // Per-council Pagination
+  const [pageByCouncil, setPageByCouncil] = useState({});
+  const [pageSize, setPageSize] = useState(10);
+
+  const setCouncilPage = (councilId, page) => {
+    setPageByCouncil((prev) => ({ ...prev, [councilId]: page }));
+  };
+
+  useEffect(() => {
+    setPageByCouncil({});
+  }, [selectedCouncil, selectedUser, selectedDate, selectedStatus, search, pageSize]);
 
   const loadData = async () => {
     try {
@@ -204,6 +218,12 @@ export default function CouncilGoals() {
             const incompleteCount = cGoals.filter((g) => (g.status || "").toUpperCase() === "INCOMPLETE").length;
             const pendingCount = cGoals.filter((g) => (g.status || "").toUpperCase() === "PENDING").length;
 
+            const totalGoals = cGoals.length;
+            const totalPages = Math.max(1, Math.ceil(totalGoals / pageSize));
+            const currentPage = Math.min(pageByCouncil[council.councilId] || 1, totalPages);
+            const startIdx = (currentPage - 1) * pageSize;
+            const paginatedGoals = cGoals.slice(startIdx, startIdx + pageSize);
+
             return (
               <div
                 key={council.councilId}
@@ -247,14 +267,14 @@ export default function CouncilGoals() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {cGoals.length === 0 ? (
+                      {paginatedGoals.length === 0 ? (
                         <tr>
                           <td colSpan={6} className="px-5 py-6 text-center text-slate-400 text-xs italic">
                             No goals found for this council under selected criteria.
                           </td>
                         </tr>
                       ) : (
-                        cGoals.map((g) => {
+                        paginatedGoals.map((g) => {
                           const statusUpper = (g.status || "").toUpperCase();
                           return (
                             <tr key={g.goalId} className="hover:bg-slate-50/70 transition">
@@ -339,6 +359,80 @@ export default function CouncilGoals() {
                     </tbody>
                   </table>
                 </div>
+
+                {/* Pagination Footer */}
+                {totalGoals > 0 && (
+                  <div className="px-5 py-3.5 bg-slate-50/70 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3 text-slate-500">
+                      <span>
+                        Showing <strong className="text-slate-800">{startIdx + 1}</strong>&ndash;
+                        <strong className="text-slate-800">{Math.min(startIdx + pageSize, totalGoals)}</strong> of{" "}
+                        <strong className="text-slate-800">{totalGoals}</strong> goals
+                      </span>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => setPageSize(Number(e.target.value))}
+                        className="px-2 py-1 border border-slate-200 rounded-lg bg-white text-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600"
+                      >
+                        {[5, 10, 20, 50].map((size) => (
+                          <option key={size} value={size}>
+                            {size} / page
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={currentPage <= 1}
+                        onClick={() => setCouncilPage(council.councilId, currentPage - 1)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <ChevronLeft size={14} />
+                        <span>Prev</span>
+                      </button>
+
+                      {Array.from({ length: totalPages }, (_, i) => i + 1)
+                        .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+                        .reduce((acc, p, idx, arr) => {
+                          if (idx > 0 && p - arr[idx - 1] > 1) acc.push("...");
+                          acc.push(p);
+                          return acc;
+                        }, [])
+                        .map((item, idx) =>
+                          item === "..." ? (
+                            <span key={`ellipsis-${idx}`} className="px-1.5 text-slate-400">
+                              ...
+                            </span>
+                          ) : (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => setCouncilPage(council.councilId, item)}
+                              className={`min-w-[30px] px-2 py-1.5 rounded-lg font-semibold transition ${
+                                item === currentPage
+                                  ? "bg-indigo-600 text-white shadow-xs"
+                                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
+                              }`}
+                            >
+                              {item}
+                            </button>
+                          )
+                        )}
+
+                      <button
+                        type="button"
+                        disabled={currentPage >= totalPages}
+                        onClick={() => setCouncilPage(council.councilId, currentPage + 1)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <span>Next</span>
+                        <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
