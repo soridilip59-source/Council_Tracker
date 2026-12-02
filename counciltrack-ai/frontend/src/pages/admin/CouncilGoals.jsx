@@ -37,16 +37,19 @@ export default function CouncilGoals() {
   // Goal History Modal
   const [viewingGoal, setViewingGoal] = useState(null);
 
-  // Per-council Pagination
+  // Per-council Pagination & Council-list Pagination
   const [pageByCouncil, setPageByCouncil] = useState({});
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(5);
+  const [councilListPage, setCouncilListPage] = useState(1);
+  const councilsPerPage = 5;
 
-  const setCouncilPage = (councilId, page) => {
-    setPageByCouncil((prev) => ({ ...prev, [councilId]: page }));
+  const setCouncilPage = (councilKey, page) => {
+    setPageByCouncil((prev) => ({ ...prev, [councilKey]: page }));
   };
 
   useEffect(() => {
     setPageByCouncil({});
+    setCouncilListPage(1);
   }, [selectedCouncil, selectedUser, selectedDate, selectedStatus, search, pageSize]);
 
   const loadData = async () => {
@@ -82,7 +85,7 @@ export default function CouncilGoals() {
   // Filter goals
   const filteredGoals = goals.filter((g) => {
     if (selectedCouncil && g.councilId !== selectedCouncil) return false;
-    if (selectedUser && g.userId !== selectedUser) return false;
+    if (selectedUser && g.userId !== selectedUser && g.assignedTo !== selectedUser) return false;
     if (selectedDate && g.goalDate !== selectedDate) return false;
     if (selectedStatus && (g.status || "").toUpperCase() !== selectedStatus.toUpperCase()) return false;
     if (search) {
@@ -90,24 +93,31 @@ export default function CouncilGoals() {
       return (
         g.title?.toLowerCase().includes(q) ||
         g.description?.toLowerCase().includes(q) ||
-        g.memberName?.toLowerCase().includes(q)
+        g.memberName?.toLowerCase().includes(q) ||
+        g.assignedToName?.toLowerCase().includes(q)
       );
     }
     return true;
   });
 
   // Group filtered goals by Council
-  const goalsByCouncil = councils.map((council) => {
-    const councilGoals = filteredGoals.filter((g) => g.councilId === council.councilId);
-    return {
-      council,
-      goals: councilGoals,
-    };
-  }).filter((group) => {
-    // If a council filter is selected, only show that council; else show councils that match
-    if (selectedCouncil) return group.council.councilId === selectedCouncil;
-    return true;
-  });
+  const goalsByCouncil = councils
+    .map((council) => {
+      const councilGoals = filteredGoals.filter((g) => g.councilId === council.councilId);
+      return {
+        council,
+        goals: councilGoals,
+      };
+    })
+    .filter((group) => {
+      if (selectedCouncil) return group.council.councilId === selectedCouncil;
+      return true;
+    });
+
+  const totalCouncilPages = Math.max(1, Math.ceil(goalsByCouncil.length / councilsPerPage));
+  const safeCouncilListPage = Math.min(councilListPage, totalCouncilPages);
+  const councilStartIdx = (safeCouncilListPage - 1) * councilsPerPage;
+  const paginatedCouncils = goalsByCouncil.slice(councilStartIdx, councilStartIdx + councilsPerPage);
 
   return (
     <div className="space-y-6">
@@ -213,14 +223,15 @@ export default function CouncilGoals() {
         </div>
       ) : (
         <div className="space-y-6">
-          {goalsByCouncil.map(({ council, goals: cGoals }) => {
+          {paginatedCouncils.map(({ council, goals: cGoals }) => {
+            const cKey = council.councilId || council.slug || council.councilName;
             const completedCount = cGoals.filter((g) => (g.status || "").toUpperCase() === "COMPLETED").length;
             const incompleteCount = cGoals.filter((g) => (g.status || "").toUpperCase() === "INCOMPLETE").length;
             const pendingCount = cGoals.filter((g) => (g.status || "").toUpperCase() === "PENDING").length;
 
             const totalGoals = cGoals.length;
             const totalPages = Math.max(1, Math.ceil(totalGoals / pageSize));
-            const currentPage = Math.min(pageByCouncil[council.councilId] || 1, totalPages);
+            const currentPage = Math.min(pageByCouncil[cKey] || 1, totalPages);
             const startIdx = (currentPage - 1) * pageSize;
             const paginatedGoals = cGoals.slice(startIdx, startIdx + pageSize);
 
@@ -386,7 +397,7 @@ export default function CouncilGoals() {
                       <button
                         type="button"
                         disabled={currentPage <= 1}
-                        onClick={() => setCouncilPage(council.councilId, currentPage - 1)}
+                        onClick={() => setCouncilPage(cKey, currentPage - 1)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <ChevronLeft size={14} />
@@ -409,7 +420,7 @@ export default function CouncilGoals() {
                             <button
                               key={item}
                               type="button"
-                              onClick={() => setCouncilPage(council.councilId, item)}
+                              onClick={() => setCouncilPage(cKey, item)}
                               className={`min-w-[30px] px-2 py-1.5 rounded-lg font-semibold transition ${
                                 item === currentPage
                                   ? "bg-indigo-600 text-white shadow-xs"
@@ -424,7 +435,7 @@ export default function CouncilGoals() {
                       <button
                         type="button"
                         disabled={currentPage >= totalPages}
-                        onClick={() => setCouncilPage(council.councilId, currentPage + 1)}
+                        onClick={() => setCouncilPage(cKey, currentPage + 1)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <span>Next</span>
@@ -436,6 +447,42 @@ export default function CouncilGoals() {
               </div>
             );
           })}
+
+          {/* Council List Pagination (when showing All Councils) */}
+          {totalCouncilPages > 1 && (
+            <div className="bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+              <span className="text-slate-500">
+                Showing councils <strong className="text-slate-800">{councilStartIdx + 1}</strong>&ndash;
+                <strong className="text-slate-800">
+                  {Math.min(councilStartIdx + councilsPerPage, goalsByCouncil.length)}
+                </strong>{" "}
+                of <strong className="text-slate-800">{goalsByCouncil.length}</strong>
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safeCouncilListPage <= 1}
+                  onClick={() => setCouncilListPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft size={14} />
+                  <span>Prev Councils</span>
+                </button>
+                <span className="px-2.5 font-semibold text-slate-700">
+                  Page {safeCouncilListPage} / {totalCouncilPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safeCouncilListPage >= totalCouncilPages}
+                  onClick={() => setCouncilListPage((p) => Math.min(totalCouncilPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span>Next Councils</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
