@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Shield, Target, MessageSquareHeart, CheckCircle, ArrowRight, Building2, BarChart2, Sparkles } from "lucide-react";
+import { Shield, Target, MessageSquareHeart, CheckCircle, ArrowRight, Briefcase, Sparkles } from "lucide-react";
 import MarqueeBanner from "../components/ui/MarqueeBanner";
 import ScrollReveal from "../components/ui/ScrollReveal";
+import CouncilJdsSection from "../components/public/CouncilJdsSection";
 
 export default function Home() {
   return (
@@ -25,6 +26,13 @@ export default function Home() {
             </div>
           </Link>
           <div className="flex items-center gap-3">
+            <a
+              href="#council-jds"
+              className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 transition hover-underline-link"
+            >
+              <Briefcase size={16} />
+              <span>Council JDs</span>
+            </a>
             <Link
               to="/feedback"
               className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium text-slate-700 hover:text-indigo-600 hover:bg-slate-50 transition hover-underline-link"
@@ -187,6 +195,9 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Public Council Roles & Job Descriptions (JD) Section */}
+      <CouncilJdsSection />
+
       {/* Core Principles with Scroll Reveal */}
       <section className="max-w-5xl mx-auto px-6 py-14 border-t border-slate-200/80 w-full">
         <ScrollReveal direction="up">
@@ -244,6 +255,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
           <p>© 2026 NavGurukul Dantewada. Council Portal v2.0.</p>
           <div className="flex items-center gap-5">
+            <a href="#council-jds" className="hover:text-indigo-600 transition hover-underline-link">Council JDs</a>
             <Link to="/feedback" className="hover:text-indigo-600 transition hover-underline-link">Feedback Form</Link>
             <Link to="/council/login" className="hover:text-indigo-600 transition hover-underline-link">Council Portal</Link>
             <Link to="/admin/login" className="hover:text-indigo-600 transition hover-underline-link">Admin Portal</Link>
