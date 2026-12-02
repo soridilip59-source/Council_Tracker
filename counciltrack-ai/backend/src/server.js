@@ -12,6 +12,7 @@ const { testConnection } = require("./config/db");
 const { isOriginAllowed } = require("./config/cors");
 const { isConfigured: isSheetsConfigured } = require("./config/googleSheets");
 const sheetsService = require("./services/sheetsService");
+const { initDailyReminderJob } = require("./jobs/dailyReminderJob");
 
 const PORT = Number(process.env.PORT || 4000);
 const server = http.createServer(app);
@@ -67,6 +68,9 @@ server.listen(PORT, async () => {
       console.warn("[Google Sheets] Initial sync warning:", syncErr.message);
     }
   }
+
+  // Start automated Discord reminder cron jobs (10:05 AM & 7:00 PM IST, Mon-Sat)
+  initDailyReminderJob();
 });
 
 server.once("error", (error) => {

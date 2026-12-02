@@ -1,39 +1,43 @@
 const cron = require("node-cron");
 const discordService = require("../services/discordService");
-const { channels } = require("../config/discord");
+const sheetsService = require("../services/sheetsService");
 
-function initDailyReminderJob() {
-  // Morning goal setting prompt (8:00 AM IST)
-  cron.schedule("0 8 * * *", async () => {
-    console.log("[DailyReminderJob] Running 8:00 AM IST daily goal reminder...");
-    if (channels.goals.url) {
-      await discordService.logNotification(
-        "daily_reminder",
-        channels.goals.name,
-        "Good morning council members! Please set your daily goals on CouncilTrack AI.",
-        "Sent"
-      );
-    }
-  }, {
-    timezone: process.env.TZ || "Asia/Kolkata",
-  });
-
-  // Evening reflection prompt (8:00 PM IST)
-  cron.schedule("0 20 * * *", async () => {
-    console.log("[DailyReminderJob] Running 8:00 PM IST evening reflection reminder...");
-    if (channels.goals.url) {
-      await discordService.logNotification(
-        "reflection_reminder",
-        channels.goals.name,
-        "Good evening council members! Please complete your daily evening reflection on CouncilTrack AI.",
-        "Sent"
-      );
-    }
-  }, {
-    timezone: process.env.TZ || "Asia/Kolkata",
-  });
-
-  console.log("[Jobs] Daily reminder cron jobs initialized (Asia/Kolkata)");
+async function getActiveCouncils() {
+  try {
+    const councils = await sheetsService.getAll("Councils");
+    return councils.filter((c) => (c.status || "ACTIVE").toUpperCase() === "ACTIVE");
+  } catch (err) {
+    console.warn("[DailyReminderJob] Could not fetch councils list:", err.message);
+    return [];
+  }
 }
 
-module.exports = { initDailyReminderJob };
+async function triggerMorningGoalReminder() {
+  console.log("[DailyReminderJob] Running 10:05 AM IST morning goal reminder (Mon-Sat)...");
+  const activeCouncils = await getActiveCouncils();
+  return discordService.notifyDailyGoalReminder(activeCouncils);
+}
+
+async function triggerEveningReflectionReminder() {
+  console.log("[DailyReminderJob] Running 7:00 PM IST evening reflection reminder (Mon-Sat)...");
+  const activeCouncils = await getActiveCouncils();
+  return discordService.notifyEveningReflectionReminder(activeCouncils);
+}
+
+function initDailyReminderJob() {
+  const timezone = process.env.TZ || "Asia/Kolkata";
+
+  // Morning goal sharing prompt: 10:05 AM IST, Monday to Saturday (excluding Sunday = 0)
+  cron.schedule("5 10 * * 1-6", triggerMorningGoalReminder, { timezone });
+
+  // Evening reflection prompt: 7:00 PM IST, Monday to Saturday (excluding Sunday = 0)
+  cron.schedule("0 19 * * 1-6", triggerEveningReflectionReminder, { timezone });
+
+  console.log(`[Jobs] Daily reminder cron jobs initialized (${timezone}) — 10:05 AM Goals & 7:00 PM Reflections (Mon-Sat, Sunday off)`);
+}
+
+module.exports = {
+  initDailyReminderJob,
+  triggerMorningGoalReminder,
+  triggerEveningReflectionReminder,
+};

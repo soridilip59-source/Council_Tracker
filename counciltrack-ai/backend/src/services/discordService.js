@@ -310,6 +310,100 @@ class DiscordService {
     await this.logNotification("broadcast_goals", channels.goals.name, `Broadcasted ${rows.length} councils to Discord`, res1.success && res2.success ? "Sent" : "Pending");
     return { success: res1.success && res2.success, count: rows.length };
   }
+
+  // Scheduled 10:05 AM IST (Mon-Sat): Morning Daily Goal Sharing Reminder for all Councils
+  async notifyDailyGoalReminder(councils = []) {
+    const channel = channels.goals;
+    const activeNames = councils
+      .map((c) => c.councilName)
+      .filter(Boolean);
+
+    const councilListText = activeNames.length > 0
+      ? activeNames.map((name) => `• ${name}`).join("\n")
+      : "All Campus Councils";
+
+    const embed = {
+      title: "☀️ Good Morning Councils — Time to Set Today's Goals!",
+      description:
+        "It's **10:05 AM IST**! All council coordinators are requested to log in to **CouncilTrack AI** and set today's daily goals.",
+      color: 0x10b981, // Emerald
+      fields: [
+        {
+          name: `🏛️ Active Councils (${activeNames.length || "All"})`,
+          value: councilListText.slice(0, 1024),
+          inline: false,
+        },
+        {
+          name: "📌 Action Required",
+          value: "Open **My Daily Goals** in the Council Portal and share your priorities for today.",
+          inline: false,
+        },
+      ],
+      footer: { text: "CouncilTrack AI • Daily 10:05 AM Reminder (Mon–Sat)" },
+      timestamp: new Date().toISOString(),
+    };
+
+    const res = await sendWebhook(channel.url, {
+      username: "CouncilTrack AI",
+      content: "📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!",
+      embeds: [embed],
+    });
+
+    await this.logNotification(
+      "daily_goal_reminder",
+      channel.name,
+      `10:05 AM Morning Goal Reminder sent for ${activeNames.length || "all"} councils`,
+      res.success ? "Sent" : "Pending"
+    );
+    return res;
+  }
+
+  // Scheduled 7:00 PM IST (Mon-Sat): Evening Reflection Reminder for all Councils
+  async notifyEveningReflectionReminder(councils = []) {
+    const channel = channels.reflections;
+    const activeNames = councils
+      .map((c) => c.councilName)
+      .filter(Boolean);
+
+    const councilListText = activeNames.length > 0
+      ? activeNames.map((name) => `• ${name}`).join("\n")
+      : "All Campus Councils";
+
+    const embed = {
+      title: "🌙 Good Evening Councils — Submit Your Evening Reflection!",
+      description:
+        "It's **7:00 PM IST**! Please log in to **CouncilTrack AI** and complete today's **Evening Reflection** before wrapping up.",
+      color: 0x6366f1, // Indigo
+      fields: [
+        {
+          name: `🏛️ Active Councils (${activeNames.length || "All"})`,
+          value: councilListText.slice(0, 1024),
+          inline: false,
+        },
+        {
+          name: "📝 Action Required",
+          value: "Mark today's goals as **Completed** or **Incomplete** (with reason) and share key learnings.",
+          inline: false,
+        },
+      ],
+      footer: { text: "CouncilTrack AI • Daily 7:00 PM Reflection Reminder (Mon–Sat)" },
+      timestamp: new Date().toISOString(),
+    };
+
+    const res = await sendWebhook(channel.url, {
+      username: "CouncilTrack AI",
+      content: "🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!",
+      embeds: [embed],
+    });
+
+    await this.logNotification(
+      "evening_reflection_reminder",
+      channel.name,
+      `7:00 PM Evening Reflection Reminder sent for ${activeNames.length || "all"} councils`,
+      res.success ? "Sent" : "Pending"
+    );
+    return res;
+  }
 }
 
 module.exports = new DiscordService();
