@@ -2,6 +2,9 @@ const { channels } = require("../config/discord");
 const sheetsService = require("./sheetsService");
 const { generateId } = require("../utils/generateId");
 
+const SCRUM_LEADER_USER_ID = process.env.DISCORD_SCRUM_LEADER_ID || "995577635721719868";
+const SCRUM_LEADER_MENTION = `<@${SCRUM_LEADER_USER_ID}>`;
+
 async function sendWebhook(webhookUrl, payload, maxRetries = 2) {
   if (!webhookUrl) {
     return { success: false, reason: "No webhook URL configured (skipped in dev mode)" };
@@ -86,6 +89,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
+      content: `${SCRUM_LEADER_MENTION} 🎯 **New Daily Goal Set** by **${councilName}**!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 
@@ -117,6 +122,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
+      content: `${SCRUM_LEADER_MENTION} 📅 **New Weekly Goal Set** by **${councilName}**!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 
@@ -128,12 +135,13 @@ class DiscordService {
   async notifyGoalCompleted(goal, user, council) {
     const channel = channels.completions;
     const isDaily = goal.goalType === "daily" || Boolean(goal.goalDate);
+    const completedCouncilName = council?.councilName || "General Council";
     const embed = {
       title: `🎉 ${isDaily ? "[Daily Goal]" : "[Weekly Goal]"} Completed!`,
       description: `**${goal.title}** has been marked as 100% completed.`,
       color: 0x3b82f6, // Blue
       fields: [
-        { name: "Council", value: council?.councilName || "General Council", inline: true },
+        { name: "Council", value: completedCouncilName, inline: true },
         { name: "Completed By", value: goal.assignedToName || user?.name || "Council Member", inline: true },
         { name: "Goal Type", value: isDaily ? "Daily Morning Goal" : "Weekly Goal", inline: true },
       ],
@@ -143,6 +151,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
+      content: `${SCRUM_LEADER_MENTION} 🎉 **Goal Completed** by **${completedCouncilName}**!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 
@@ -167,6 +177,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
+      content: `${SCRUM_LEADER_MENTION} 📋 **Evening Reflection Submitted** by **${councilName}**!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 
@@ -345,7 +357,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
-      content: "📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!",
+      content: `${SCRUM_LEADER_MENTION} 📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 
@@ -392,7 +405,8 @@ class DiscordService {
 
     const res = await sendWebhook(channel.url, {
       username: "CouncilTrack AI",
-      content: "🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!",
+      content: `${SCRUM_LEADER_MENTION} 🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!`,
+      allowed_mentions: { users: [SCRUM_LEADER_USER_ID] },
       embeds: [embed],
     });
 

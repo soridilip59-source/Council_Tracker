@@ -47,7 +47,8 @@ jobs:
             const payload = isMorning
               ? {
                   username: "CouncilTrack AI",
-                  content: "📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!",
+                  content: "<@995577635721719868> 📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!",
+                  allowed_mentions: { users: ["995577635721719868"] },
                   embeds: [{
                     title: "☀️ Good Morning Councils — Time to Set Today\x27s Goals!",
                     description: "It\x27s **10:05 AM IST**! All council coordinators are requested to log in to **CouncilTrack AI** and set today\x27s daily goals.",
@@ -63,7 +64,8 @@ jobs:
                 }
               : {
                   username: "CouncilTrack AI",
-                  content: "🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!",
+                  content: "<@995577635721719868> 🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!",
+                  allowed_mentions: { users: ["995577635721719868"] },
                   embeds: [{
                     title: "🌙 Good Evening Councils — Submit Your Evening Reflection!",
                     description: "It\x27s **7:00 PM IST**! Please log in to **CouncilTrack AI** and complete today\x27s **Evening Reflection** before wrapping up.",
