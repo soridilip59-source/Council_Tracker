@@ -88,6 +88,7 @@ export const analyticsApi = {
   getCouncils: (params) => api.get("/analytics/councils", { params }),
   getMember: (id) => api.get(`/analytics/members/${id}`),
   getSmartAlerts: () => api.get("/analytics/smart-alerts"),
+  triggerReminder: (type = "morning") => api.post("/analytics/trigger-reminder", { type }),
 };
 
 export const feedbackApi = {

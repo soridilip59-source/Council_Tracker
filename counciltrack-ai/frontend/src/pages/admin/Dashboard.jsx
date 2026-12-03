@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   AlertTriangle,
   RefreshCw,
+  BellRing,
 } from "lucide-react";
 
 export default function AdminDashboard() {
@@ -25,6 +26,27 @@ export default function AdminDashboard() {
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [sendingReminder, setSendingReminder] = useState("");
+  const [reminderFeedback, setReminderFeedback] = useState(null);
+
+  const handleSendReminder = async (type) => {
+    setSendingReminder(type);
+    setReminderFeedback(null);
+    try {
+      const res = await analyticsApi.triggerReminder(type);
+      setReminderFeedback({
+        ok: true,
+        message: res.data?.message || "Discord reminder sent successfully!",
+      });
+    } catch (err) {
+      setReminderFeedback({
+        ok: false,
+        message: err.response?.data?.message || "Failed to send Discord reminder.",
+      });
+    } finally {
+      setSendingReminder("");
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -81,7 +103,25 @@ export default function AdminDashboard() {
               Section One • Real-time overview of all councils, members, today's goals, and reflections.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSendReminder("morning")}
+              disabled={Boolean(sendingReminder)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+            >
+              <BellRing size={14} />
+              <span>{sendingReminder === "morning" ? "Sending..." : "Send Goal Reminder"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSendReminder("evening")}
+              disabled={Boolean(sendingReminder)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50"
+            >
+              <BellRing size={14} />
+              <span>{sendingReminder === "evening" ? "Sending..." : "Send Reflection Reminder"}</span>
+            </button>
             <button
               onClick={handleRefresh}
               disabled={refreshing}
@@ -100,6 +140,25 @@ export default function AdminDashboard() {
           </div>
         </div>
       </ScrollReveal>
+
+      {reminderFeedback && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-medium flex items-center justify-between ${
+            reminderFeedback.ok
+              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              : "bg-rose-50 border-rose-200 text-rose-800"
+          }`}
+        >
+          <span>{reminderFeedback.message}</span>
+          <button
+            type="button"
+            onClick={() => setReminderFeedback(null)}
+            className="underline text-[11px] ml-4"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Summary Cards Grid (TRD Section 4.1) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

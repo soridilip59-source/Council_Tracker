@@ -6,6 +6,7 @@ const {
   getCouncilsComparison,
   getMemberAnalytics,
   getSmartAlerts,
+  triggerDiscordReminder,
 } = require("../controllers/analyticsController");
 const { authenticate } = require("../middleware/authMiddleware");
 const { authorize } = require("../middleware/roleMiddleware");
@@ -19,6 +20,9 @@ router.get("/dashboard", authorize("ADMIN"), getDashboardSummary);
 
 // AI Smart Alerts — underperforming members (Admin only)
 router.get("/smart-alerts", authorize("ADMIN"), getSmartAlerts);
+
+// Manual Discord Reminder Trigger (Admin only)
+router.post("/trigger-reminder", authorize("ADMIN"), triggerDiscordReminder);
 
 // Weekly progress calculation (Admin / Council)
 router.get("/weekly", getWeeklyProgress);

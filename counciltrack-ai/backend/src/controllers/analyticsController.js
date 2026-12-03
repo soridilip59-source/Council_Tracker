@@ -1,5 +1,9 @@
 const sheetsService = require("../services/sheetsService");
 const aiService = require("../services/aiService");
+const {
+  triggerMorningGoalReminder,
+  triggerEveningReflectionReminder,
+} = require("../jobs/dailyReminderJob");
 const { successResponse, errorResponse } = require("../utils/response");
 
 function getTodayDate() {
@@ -356,6 +360,35 @@ async function getSmartAlerts(req, res) {
   }
 }
 
+async function triggerDiscordReminder(req, res) {
+  try {
+    const type = (req.body?.type || "morning").toLowerCase() === "evening" ? "evening" : "morning";
+    const result =
+      type === "evening"
+        ? await triggerEveningReflectionReminder()
+        : await triggerMorningGoalReminder();
+
+    if (!result?.success) {
+      return errorResponse(
+        res,
+        result?.reason || "Failed to send Discord reminder. Check DISCORD_WEBHOOK_URL in backend env.",
+        400
+      );
+    }
+
+    return successResponse(
+      res,
+      { type, sent: true },
+      type === "evening"
+        ? "Evening reflection reminder sent to Discord!"
+        : "Morning goal reminder sent to Discord!"
+    );
+  } catch (err) {
+    console.error("triggerDiscordReminder error:", err);
+    return errorResponse(res, "Failed to trigger Discord reminder", 500);
+  }
+}
+
 module.exports = {
   getDashboardSummary,
   getWeeklyProgress,
@@ -363,4 +396,5 @@ module.exports = {
   getCouncilsComparison,
   getMemberAnalytics,
   getSmartAlerts,
+  triggerDiscordReminder,
 };
