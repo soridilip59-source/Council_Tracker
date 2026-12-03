@@ -1,0 +1,95 @@
+name: Daily Council Discord Reminders (Mon-Sat)
+
+on:
+  schedule:
+    # 10:05 AM IST (04:35 UTC) — Monday to Saturday (excluding Sunday = 0)
+    - cron: "35 4 * * 1-6"
+    # 7:00 PM IST (13:30 UTC) — Monday to Saturday (excluding Sunday = 0)
+    - cron: "30 13 * * 1-6"
+  workflow_dispatch:
+    inputs:
+      reminder_type:
+        description: "Reminder type to test (morning or evening)"
+        required: true
+        default: "morning"
+        type: choice
+        options:
+          - morning
+          - evening
+
+jobs:
+  send-discord-reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine reminder type and send Discord webhook
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_GOALS: ${{ secrets.DISCORD_WEBHOOK_GOALS }}
+          DISCORD_WEBHOOK_REFLECTIONS: ${{ secrets.DISCORD_WEBHOOK_REFLECTIONS }}
+        run: |
+          node -e '
+            const eventName = process.env.GITHUB_EVENT_NAME;
+            const manualType = "${{ github.event.inputs.reminder_type }}";
+            const utcHour = new Date().getUTCHours();
+            const isMorning = eventName === "workflow_dispatch"
+              ? manualType === "morning"
+              : utcHour < 10; // 04:35 UTC = morning, 13:30 UTC = evening
+
+            const webhookUrl = isMorning
+              ? (process.env.DISCORD_WEBHOOK_GOALS || process.env.DISCORD_WEBHOOK_URL)
+              : (process.env.DISCORD_WEBHOOK_REFLECTIONS || process.env.DISCORD_WEBHOOK_GOALS || process.env.DISCORD_WEBHOOK_URL);
+
+            if (!webhookUrl) {
+              console.error("Missing DISCORD_WEBHOOK_URL / DISCORD_WEBHOOK_GOALS / DISCORD_WEBHOOK_REFLECTIONS secret in GitHub repository settings.");
+              process.exit(1);
+            }
+
+            const payload = isMorning
+              ? {
+                  username: "CouncilTrack AI",
+                  content: "📢 **Morning Goal Sharing Reminder (10:05 AM IST)** — All Councils!",
+                  embeds: [{
+                    title: "☀️ Good Morning Councils — Time to Set Today\x27s Goals!",
+                    description: "It\x27s **10:05 AM IST**! All council coordinators are requested to log in to **CouncilTrack AI** and set today\x27s daily goals.",
+                    color: 0x10b981,
+                    fields: [{
+                      name: "📌 Action Required",
+                      value: "Open **My Daily Goals** in the Council Portal and share your priorities for today.",
+                      inline: false
+                    }],
+                    footer: { text: "CouncilTrack AI • Daily 10:05 AM Reminder (Mon–Sat)" },
+                    timestamp: new Date().toISOString()
+                  }]
+                }
+              : {
+                  username: "CouncilTrack AI",
+                  content: "🔔 **Evening Reflection Reminder (7:00 PM IST)** — All Councils!",
+                  embeds: [{
+                    title: "🌙 Good Evening Councils — Submit Your Evening Reflection!",
+                    description: "It\x27s **7:00 PM IST**! Please log in to **CouncilTrack AI** and complete today\x27s **Evening Reflection** before wrapping up.",
+                    color: 0x6366f1,
+                    fields: [{
+                      name: "📝 Action Required",
+                      value: "Mark today\x27s goals as **Completed** or **Incomplete** (with reason) and share key learnings.",
+                      inline: false
+                    }],
+                    footer: { text: "CouncilTrack AI • Daily 7:00 PM Reflection Reminder (Mon–Sat)" },
+                    timestamp: new Date().toISOString()
+                  }]
+                };
+
+            fetch(webhookUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            }).then(async (res) => {
+              if (!res.ok) {
+                console.error("Discord webhook failed:", res.status, await res.text());
+                process.exit(1);
+              }
+              console.log("Discord reminder sent successfully:", isMorning ? "morning" : "evening");
+            }).catch((err) => {
+              console.error("Fetch error:", err);
+              process.exit(1);
+            });
+          '
